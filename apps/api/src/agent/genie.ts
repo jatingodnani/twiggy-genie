@@ -225,7 +225,6 @@ export async function runGenieTurn(
 
       if (toolCalls.length === 0) {
         finalReply = (assistantMsg.content ?? "").trim();
-        emit({ type: "text", content: finalReply });
         break;
       }
 
