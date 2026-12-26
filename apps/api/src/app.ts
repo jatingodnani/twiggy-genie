@@ -1,12 +1,18 @@
 import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { CONFIG } from "./config.js";
 import { DomainError } from "./core/errors.js";
 import { handleMcpMethodNotAllowed, handleMcpPost } from "./mcp/server.js";
 import { requireAuth } from "./middleware/auth.js";
 import { authRouter } from "./routes/auth.js";
+import { chatRouter } from "./routes/chat.js";
 import { commerceRouter } from "./routes/commerce.js";
 import { evalRouter } from "./routes/eval.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC_DIR = path.resolve(__dirname, "../public");
 
 export function createApp() {
   const app = express();
@@ -35,13 +41,26 @@ export function createApp() {
   // User auth & profile
   app.use("/api/auth", authRouter);
 
-  // Authenticated commerce REST API (used by Genie web UI)
+  // Authenticated commerce REST API & Genie chat (used by Genie web UI)
   app.use("/api", commerceRouter);
+  app.use("/api", chatRouter);
 
   // Authenticated remote Streamable HTTP MCP server
   app.post("/mcp", requireAuth, handleMcpPost);
   app.get("/mcp", requireAuth, handleMcpMethodNotAllowed);
   app.delete("/mcp", requireAuth, handleMcpMethodNotAllowed);
+
+  // Static Genie Web App (zero-build, ultra-fast, single deploy)
+  app.use(express.static(PUBLIC_DIR));
+  app.get("/{*splat}", (req, res, next) => {
+    if (req.path.startsWith("/api/") || req.path === "/mcp") {
+      next();
+      return;
+    }
+    res.sendFile(path.join(PUBLIC_DIR, "index.html"), (err) => {
+      if (err) next();
+    });
+  });
 
   // 404 handler
   app.use((_req, res) => {

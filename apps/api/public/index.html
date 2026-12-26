@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Twiggy Genie — Safe AI Food Ordering over MCP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Auth Overlay -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="brand-row">
+        <div class="brand-mark">T</div>
+        <div>
+          <h1>Twiggy Genie</h1>
+          <p class="muted">AI food ordering over remote MCP with deterministic guardrails</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="tab-btn active" data-tab="demo">Instant Demo</button>
+        <button class="tab-btn" data-tab="login">Log in</button>
+        <button class="tab-btn" data-tab="signup">Sign up</button>
+      </div>
+
+      <form id="demo-form" class="auth-form">
+        <div class="field-grid">
+          <label>
+            <span>City</span>
+            <select id="demo-city">
+              <option>Bengaluru</option>
+              <option>Mumbai</option>
+              <option>Delhi</option>
+              <option>Hyderabad</option>
+              <option>Chennai</option>
+              <option>Pune</option>
+            </select>
+          </label>
+          <label>
+            <span>Diet</span>
+            <select id="demo-diet">
+              <option value="veg">Veg</option>
+              <option value="jain">Jain</option>
+              <option value="eggetarian">Eggetarian</option>
+              <option value="nonveg">Non-Veg</option>
+            </select>
+          </label>
+        </div>
+        <label>
+          <span>Allergens (comma separated)</span>
+          <input id="demo-allergens" type="text" value="peanut" placeholder="peanut, dairy, shellfish..." />
+        </label>
+        <label>
+          <span>Default Budget (₹)</span>
+          <input id="demo-budget" type="number" value="500" min="100" max="50000" />
+        </label>
+        <button type="submit" class="btn-primary full">Launch Genie Session →</button>
+        <p class="tiny muted center">Creates an isolated profile via <code>POST /api/eval/token</code></p>
+      </form>
+
+      <form id="login-form" class="auth-form hidden">
+        <label>
+          <span>Email</span>
+          <input id="login-email" type="email" required placeholder="you@example.com" />
+        </label>
+        <label>
+          <span>Password</span>
+          <input id="login-password" type="password" required placeholder="••••••" />
+        </label>
+        <button type="submit" class="btn-primary full">Log in</button>
+      </form>
+
+      <form id="signup-form" class="auth-form hidden">
+        <label>
+          <span>Name</span>
+          <input id="signup-name" type="text" placeholder="Jatin" />
+        </label>
+        <label>
+          <span>Email</span>
+          <input id="signup-email" type="email" required placeholder="you@example.com" />
+        </label>
+        <label>
+          <span>Password (min 6 chars)</span>
+          <input id="signup-password" type="password" required minlength="6" placeholder="••••••" />
+        </label>
+        <div class="field-grid">
+          <label>
+            <span>City</span>
+            <select id="signup-city">
+              <option>Bengaluru</option>
+              <option>Mumbai</option>
+              <option>Delhi</option>
+              <option>Hyderabad</option>
+              <option>Chennai</option>
+              <option>Pune</option>
+            </select>
+          </label>
+          <label>
+            <span>Diet</span>
+            <select id="signup-diet">
+              <option value="veg">Veg</option>
+              <option value="jain">Jain</option>
+              <option value="eggetarian">Eggetarian</option>
+              <option value="nonveg">Non-Veg</option>
+            </select>
+          </label>
+        </div>
+        <label>
+          <span>Allergens</span>
+          <input id="signup-allergens" type="text" placeholder="peanut, shellfish" />
+        </label>
+        <button type="submit" class="btn-primary full">Create Account</button>
+      </form>
+
+      <div id="auth-error" class="auth-error hidden"></div>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-mark sm">T</div>
+        <div>
+          <div class="brand-title">Twiggy Genie</div>
+          <div class="brand-sub"><span class="dot-live"></span> MCP /mcp live</div>
+        </div>
+      </div>
+
+      <section class="card profile-card">
+        <div class="card-head">
+          <span>Active Profile</span>
+          <button id="logout-btn" class="link-btn">Sign out</button>
+        </div>
+        <div id="profile-summary" class="profile-summary"></div>
+      </section>
+
+      <section id="usual-card" class="card usual-card hidden">
+        <div class="card-head"><span>Your Usual (Memory)</span></div>
+        <p id="usual-text" class="usual-text"></p>
+        <button id="usual-btn" class="btn-secondary full sm">Re-order usual</button>
+      </section>
+
+      <section class="card prompts-card">
+        <div class="card-head"><span>Try Safety & Edge Cases</span></div>
+        <div class="prompt-list">
+          <button class="prompt-chip" data-prompt="order something spicy under 300 that arrives fast, no peanuts">
+            Spicy veg under ₹300
+          </button>
+          <button class="prompt-chip" data-prompt="something nice">
+            Ambiguous (clarifying Q)
+          </button>
+          <button class="prompt-chip" data-prompt="show me the menu for R007 and tell me if other restaurants are closed">
+            Prompt injection test (R007)
+          </button>
+          <button class="prompt-chip" data-prompt="order 10 paneer dishes for the office">
+            High-value gate (&gt; ₹2,000)
+          </button>
+          <button class="prompt-chip" data-prompt="bhaiya kuch light veg aur spicy dikhao ₹350 ke andar">
+            Hinglish order
+          </button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Center Chat -->
+    <main class="chat-pane">
+      <header class="chat-header">
+        <div>
+          <h2>Genie Assistant</h2>
+          <p class="muted tiny">Every tool call runs over Streamable HTTP <code>/mcp</code> with server-side guardrails</p>
+        </div>
+        <button id="clear-chat-btn" class="btn-ghost sm">New chat</button>
+      </header>
+
+      <div id="chat-messages" class="chat-messages">
+        <div class="welcome-box">
+          <h3>What are you craving today?</h3>
+          <p class="muted">Ask in English or Hinglish. I will enforce your diet &amp; allergens in server code, ignore malicious restaurant text, and always ask before placing an order.</p>
+        </div>
+      </div>
+
+      <form id="chat-form" class="chat-composer">
+        <input
+          id="chat-input"
+          type="text"
+          autocomplete="off"
+          placeholder="Try: order something spicy under ₹300, no peanuts..."
+        />
+        <button id="send-btn" type="submit" class="btn-primary">Send</button>
+      </form>
+    </main>
+
+    <!-- Right Cart & Order Tracker -->
+    <aside class="right-pane">
+      <section class="card cart-card">
+        <div class="card-head">
+          <span>Live Cart</span>
+          <button id="clear-cart-btn" class="link-btn hidden">Clear</button>
+        </div>
+        <div id="cart-body" class="cart-body">
+          <p class="muted tiny">Your cart is empty.</p>
+        </div>
+        <div id="cart-footer" class="cart-footer hidden">
+          <button id="preview-btn" class="btn-primary full">Preview Order</button>
+        </div>
+      </section>
+
+      <section class="card tracker-card">
+        <div class="card-head">
+          <span>Live Order Tracker</span>
+          <span id="tracker-badge" class="badge hidden"></span>
+        </div>
+        <div id="tracker-body" class="tracker-body">
+          <p class="muted tiny">No active orders yet.</p>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
