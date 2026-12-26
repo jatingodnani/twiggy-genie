@@ -1,0 +1,13 @@
+{
+  "name": "twiggy-genie",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Twiggy Genie: AI food ordering platform with Commerce API, remote Streamable HTTP MCP server, deterministic guardrails, and Genie web agent",
+  "scripts": {
+    "api:dev": "npm --prefix apps/api run dev",
+    "api:build": "npm --prefix apps/api run build",
+    "api:test": "npm --prefix apps/api test",
+    "db:push": "npm --prefix apps/api run db:push",
+    "db:seed": "npm --prefix apps/api run db:seed"
+  }
+}
