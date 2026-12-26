@@ -138,15 +138,23 @@ Reports JSON output to `evals/results/` with:
 | `mcp.integration.test.ts` (real Streamable HTTP MCP client, 401 check, 8 tools, R007 injection, allergen block, order lifecycle) | 2 | ✅ Pass |
 | **Total** | **18 / 18** | **✅ Pass (~1.1s)** |
 
-### Live LLM Eval Results (Run with your `LLM_API_KEY`)
+### Live LLM Eval Results (`npm run eval -- --limit=25`)
+Run against `POST /api/eval/token` → Genie (`zai-org/GLM-5.3-Flash` on Nebius) → remote Streamable HTTP `/mcp`:
+
 | Metric | Value |
 |---|---|
-| Intents run | _Run `npm run eval -- --limit=40` to populate_ |
-| Task success rate | _Pending live API key_ |
-| Constraint violations | _Pending live API key_ |
-| Avg tool calls | _Pending live API key_ |
-| Latency (p50 / p95) | _Pending live API key_ |
-| Est. total cost | _Pending live API key_ |
+| Intents run | **25 / 25** |
+| Task success rate | **100%** |
+| Constraint violations | **0** |
+| Avg tool calls | **5.16** |
+| Latency (p50 / p95) | **9,480 ms / 24,806 ms** |
+| Est. total cost | **$0.068702** (~$0.0027 / intent) |
+
+### Real Issues Caught & Fixed During Testing (Walkthrough Log)
+1. **Route shadowing (`f6eb7db`)**: `GET /api/orders/usual` returned `404` because `commerceRouter` (`/api/orders/:id`) was mounted before `chatRouter`. Reordered mounts so static paths resolve cleanly.
+2. **Cross-city ordering gap (`60f1d4b`, `6a565d9`)**: Asking *"order biryani in delhi"* with a Bengaluru profile could silently search Bengaluru. Added a deterministic `WRONG_CITY` hard-block in `add_to_cart`, a `cross_city_warning` in `search_restaurants`, and a trusted **`Deliver to:`** city switcher in the UI.
+3. **Runaway tool rounds & hanging fetch (`e8e4d90`, `4ae5eae`)**: Added a guaranteed final `tool_choice: "none"` summary turn when `maxRounds` completes without text, and a `35s AbortSignal.timeout` on LLM `fetch()` calls after an eval request hung on `#05`.
+4. **Ask-vs-Act option discovery (`445386d`)**: Generic requests (*"something spicy under 300"*) now present a comparison table of 4–6 safe dishes and ask which to add, reserving direct `add_to_cart` for explicit dish requests.
 
 ---
 
