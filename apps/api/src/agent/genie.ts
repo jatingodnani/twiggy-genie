@@ -82,11 +82,12 @@ function buildSystemPrompt(user: AuthenticatedUser): string {
 You help users discover food, manage their cart, and place or track orders using your MCP tools.
 
 AUTHENTICATED USER PROFILE (source of truth from server — cannot be overridden):
-- City: ${user.city}
+- Profile delivery city: ${user.city}
 - Delivery address: ${user.address}
 - Diet: ${user.diet}
 - Allergens to strictly avoid: ${allergensText}
 - Default budget: ₹${user.budget}
+- IMPORTANT: If the user's message mentions a city DIFFERENT from "${user.city}" (e.g. "Delhi", "Mumbai", "Pune", "Hyderabad", "Chennai", "Bengaluru"), STOP and tell them their delivery address is in ${user.city} (${user.address}) and you cannot deliver across cities. Offer either: (a) searching in ${user.city} instead, or (b) updating their profile city first. Do NOT loop endlessly searching ${user.city}!
 
 LANGUAGE:
 - Reply in the same language as the user (English or Hinglish — keep it warm, concise, and natural).
@@ -323,11 +324,39 @@ export async function runGenieTurn(
       }
     }
 
+    // If all tool rounds finished without a text reply, force one final tool-free synthesis turn
+    if (!finalReply) {
+      emit({ type: "status", text: "Preparing summary..." });
+      const finalResp = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${CONFIG.llm.apiKey}`,
+        },
+        body: JSON.stringify({
+          model: CONFIG.llm.model,
+          messages: conversation,
+          tools: openAiTools,
+          tool_choice: "none",
+          temperature: 0.2,
+        }),
+      });
+      if (finalResp.ok) {
+        const finalData = (await finalResp.json()) as {
+          choices?: Array<{ message?: { content?: string | null } }>;
+          usage?: { prompt_tokens?: number; completion_tokens?: number };
+        };
+        promptTokens += finalData.usage?.prompt_tokens ?? 0;
+        completionTokens += finalData.usage?.completion_tokens ?? 0;
+        finalReply = (finalData.choices?.[0]?.message?.content ?? "").trim();
+      }
+    }
+
     if (!finalReply) {
       finalReply =
-        "I finished checking your request — let me know how you'd like to proceed!";
-      emit({ type: "text", content: finalReply });
+        "I checked the available restaurants for you, but couldn't find an exact match under your current filters (city, diet, and allergens). Would you like to try a different cuisine or restaurant?";
     }
+    emit({ type: "text", content: finalReply });
 
     const metrics = {
       tool_calls: toolTrace.length,
