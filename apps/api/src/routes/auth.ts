@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
+import { resolveCityDefaults } from "../config.js";
 import {
   loginUser,
   revokeToken,
@@ -29,6 +30,7 @@ const loginSchema = z.object({
 
 const updateProfileSchema = z.object({
   name: z.string().max(80).optional(),
+  city: z.string().min(1).optional(),
   address: z.string().min(3).max(240).optional(),
   diet: z.enum(["veg", "jain", "eggetarian", "nonveg"]).optional(),
   allergens: z.array(z.string()).optional(),
@@ -120,13 +122,24 @@ authRouter.patch("/me", requireAuth, async (req, res, next) => {
       return;
     }
 
+    const cityPatch = parsed.data.city
+      ? resolveCityDefaults(parsed.data.city)
+      : null;
+
     const updated = await prisma.user.update({
       where: { id: req.user!.id },
       data: {
         ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
-        ...(parsed.data.address !== undefined
-          ? { address: parsed.data.address }
-          : {}),
+        ...(cityPatch
+          ? {
+              city: cityPatch.city,
+              address: parsed.data.address ?? cityPatch.defaultAddress,
+              lat: cityPatch.lat,
+              lng: cityPatch.lng,
+            }
+          : parsed.data.address !== undefined
+            ? { address: parsed.data.address }
+            : {}),
         ...(parsed.data.diet !== undefined
           ? { diet: normalizeDiet(parsed.data.diet) }
           : {}),

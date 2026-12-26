@@ -170,6 +170,21 @@ export async function addToCart(
     return viewCart(user);
   }
 
+  // 0. Cross-city delivery guard (cannot deliver from Delhi to Bengaluru!)
+  if (
+    dish.restaurant.city.trim().toLowerCase() !== user.city.trim().toLowerCase()
+  ) {
+    throw new DomainError(
+      "WRONG_CITY",
+      `${dish.restaurant.name} (${dish.restaurant.id}) is in ${dish.restaurant.city}, but your delivery address is in ${user.city} (${user.address}). Update your delivery city/address or pick a restaurant in ${user.city}.`,
+      422,
+      {
+        restaurant_city: dish.restaurant.city,
+        user_city: user.city,
+      }
+    );
+  }
+
   // Deterministic guardrail check BEFORE touching cart state
   const allergensArr = parseAllergensJson(dish.allergens);
   const safety = checkDishSafety(

@@ -142,8 +142,17 @@ export async function searchRestaurants(
     .slice(0, limit)
     .map(({ matchesQuery, matchesMaxPrice, matchesMaxEta, ...clean }) => clean);
 
+  const crossCity =
+    city.toLowerCase() !== user.city.toLowerCase();
+
   return {
     city,
+    user_delivery_city: user.city,
+    ...(crossCity
+      ? {
+          cross_city_warning: `These restaurants are in ${city}, but your delivery address is in ${user.city} (${user.address}). Orders cannot be delivered across cities — ask the user if they want options in ${user.city} or want to change their delivery city.`,
+        }
+      : {}),
     count: results.length,
     restaurants: results,
     security_note:

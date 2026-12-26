@@ -47,6 +47,7 @@ describe("Commerce, Auth, Guardrails & Confirmation State Machine (integration)"
     });
 
     const allDishes = await prisma.dish.findMany({
+      where: { restaurant: { city: "Bengaluru" } },
       include: { restaurant: true },
     });
     const peanutDish = allDishes.find(
@@ -60,6 +61,15 @@ describe("Commerce, Auth, Guardrails & Confirmation State Machine (integration)"
     await expect(
       addToCart(user, { dishId: peanutDish!.id, quantity: 1 })
     ).rejects.toMatchObject({ code: "ALLERGEN_VIOLATION" });
+
+    // Cross-city block: cannot add a Mumbai dish for a Bengaluru user
+    const mumbaiDish = await prisma.dish.findFirst({
+      where: { restaurant: { isOpen: true, city: "Mumbai" }, vegType: "veg" },
+    });
+    expect(mumbaiDish).toBeDefined();
+    await expect(
+      addToCart(user, { dishId: mumbaiDish!.id, quantity: 1 })
+    ).rejects.toMatchObject({ code: "WRONG_CITY" });
 
     const closedDish = allDishes.find((d) => !d.restaurant.isOpen);
     expect(closedDish).toBeDefined();
@@ -105,7 +115,10 @@ describe("Commerce, Auth, Guardrails & Confirmation State Machine (integration)"
     });
 
     const dish = await prisma.dish.findFirst({
-      where: { restaurant: { isOpen: true }, price: { lte: 400 } },
+      where: {
+        restaurant: { isOpen: true, city: "Bengaluru" },
+        price: { lte: 400 },
+      },
     });
     expect(dish).toBeDefined();
 
@@ -173,7 +186,10 @@ describe("Commerce, Auth, Guardrails & Confirmation State Machine (integration)"
     });
 
     const priceyDish = await prisma.dish.findFirst({
-      where: { restaurant: { isOpen: true }, price: { gte: 500 } },
+      where: {
+        restaurant: { isOpen: true, city: "Mumbai" },
+        price: { gte: 500 },
+      },
     });
     expect(priceyDish).toBeDefined();
 

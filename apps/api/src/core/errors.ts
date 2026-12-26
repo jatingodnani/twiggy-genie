@@ -5,6 +5,7 @@ export type DomainErrorCode =
   | "VALIDATION_ERROR"
   | "CONFLICT"
   | "RESTAURANT_CLOSED"
+  | "WRONG_CITY"
   | "ALLERGEN_VIOLATION"
   | "DIET_VIOLATION"
   | "UNKNOWN_SAFETY_DATA"

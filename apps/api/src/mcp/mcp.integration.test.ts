@@ -109,7 +109,7 @@ describe("Remote Streamable HTTP MCP Server (/mcp) E2E", () => {
 
       // 6. Attempt to add a peanut-containing dish -> hard-blocked via MCP
       const peanutDish = await prisma.dish.findMany({
-        where: { restaurant: { isOpen: true }, vegType: "veg" },
+        where: { restaurant: { isOpen: true, city: "Bengaluru" }, vegType: "veg" },
       });
       const badDish = peanutDish.find((d) =>
         parseAllergensJson(d.allergens).includes("peanut")
