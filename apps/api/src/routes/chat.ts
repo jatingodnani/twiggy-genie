@@ -6,7 +6,6 @@ import { listUserOrders } from "../core/orders.js";
 import { requireAuth } from "../middleware/auth.js";
 
 export const chatRouter = Router();
-chatRouter.use(requireAuth);
 
 const chatSchema = z.object({
   messages: z
@@ -24,7 +23,7 @@ const chatSchema = z.object({
  * G1: Streaming Genie chat endpoint over SSE with real-time tool-call trace
  * and deterministic guardrail badges.
  */
-chatRouter.post("/chat/stream", async (req, res) => {
+chatRouter.post("/chat/stream", requireAuth, async (req, res) => {
   const parsed = chatSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({
@@ -69,7 +68,7 @@ chatRouter.post("/chat/stream", async (req, res) => {
 /**
  * G2: Preference memory from past orders ("Order your usual from ...?").
  */
-chatRouter.get("/orders/usual", async (req, res, next) => {
+chatRouter.get("/orders/usual", requireAuth, async (req, res, next) => {
   try {
     const orders = await listUserOrders(req.user!, 25);
     if (orders.length === 0) {
