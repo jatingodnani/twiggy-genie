@@ -7,6 +7,7 @@ import { DomainError } from "./core/errors.js";
 import { handleMcpMethodNotAllowed, handleMcpPost } from "./mcp/server.js";
 import { requireAuth } from "./middleware/auth.js";
 import { authRouter } from "./routes/auth.js";
+import { bonusRouter } from "./routes/bonus.js";
 import { chatRouter } from "./routes/chat.js";
 import { commerceRouter } from "./routes/commerce.js";
 import { evalRouter } from "./routes/eval.js";
@@ -44,6 +45,7 @@ export function createApp() {
   // Authenticated commerce REST API & Genie chat (chatRouter BEFORE commerceRouter
   // so /api/orders/usual isn't captured by /api/orders/:id)
   app.use("/api", chatRouter);
+  app.use("/api", bonusRouter);
   app.use("/api", commerceRouter);
 
   // Authenticated remote Streamable HTTP MCP server

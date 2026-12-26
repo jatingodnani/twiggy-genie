@@ -187,3 +187,35 @@ model OrderItem {
 
   @@index([orderId])
 }
+
+model GroupOrder {
+  /// Short shareable code: grp_<6 hex>
+  id           String   @id
+  hostUserId   String
+  restaurantId String
+  city         String
+  title        String   @default("Group Order")
+  /// OPEN | LOCKED
+  status       String   @default("OPEN")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  items GroupOrderItem[]
+
+  @@index([hostUserId])
+}
+
+model GroupOrderItem {
+  id           String   @id @default(cuid())
+  groupOrderId String
+  memberName   String
+  dishId       String
+  dishName     String
+  unitPrice    Int
+  quantity     Int
+  createdAt    DateTime @default(now())
+
+  groupOrder GroupOrder @relation(fields: [groupOrderId], references: [id], onDelete: Cascade)
+
+  @@index([groupOrderId])
+}

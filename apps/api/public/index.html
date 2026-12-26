@@ -146,6 +146,14 @@
         <button id="usual-btn" class="btn-secondary full sm">Re-order usual</button>
       </section>
 
+      <section id="suggestions-card" class="card suggestions-card hidden">
+        <div class="card-head">
+          <span id="suggestions-slot">Smart Picks</span>
+        </div>
+        <p id="suggestions-greeting" class="tiny muted" style="margin:0 0 8px"></p>
+        <div id="suggestions-list" class="prompt-list"></div>
+      </section>
+
       <section class="card prompts-card">
         <div class="card-head"><span>Try Safety & Edge Cases</span></div>
         <div class="prompt-list">
@@ -181,6 +189,8 @@
             <span class="hud-pill danger" id="hud-blocked">⊘ 0 blocked</span>
             <span class="hud-pill warn" id="hud-injected">⚠ 0 neutralized</span>
           </div>
+          <button id="group-open-btn" class="btn-ghost sm" title="Create or join a shared Group Order">Group</button>
+          <button id="mcp-open-btn" class="btn-ghost sm" title="Inspect raw /mcp JSON-RPC live">MCP Lab</button>
           <button id="clear-chat-btn" class="btn-ghost sm">New chat</button>
         </div>
       </header>
@@ -212,12 +222,14 @@
       </div>
 
       <form id="chat-form" class="chat-composer">
+        <button id="mic-btn" type="button" class="btn-ghost icon-btn" title="Voice input (Speech-to-Text)">🎤</button>
         <input
           id="chat-input"
           type="text"
           autocomplete="off"
-          placeholder="Ask Genie: 'spicy veg under ₹300', 'swap paneer for less spicy', 'show R007'..."
+          placeholder="Ask Genie or tap 🎤 to speak: 'spicy veg under ₹300', 'show R007'..."
         />
+        <button id="tts-btn" type="button" class="btn-ghost icon-btn" title="Toggle read-aloud replies (Text-to-Speech)">🔇</button>
         <button id="send-btn" type="submit" class="btn-primary">Send ↵</button>
       </form>
     </main>
@@ -249,6 +261,81 @@
     </aside>
   </div>
 
+  <!-- Group Order Modal -->
+  <div id="group-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>👥 Group Order (Shared Link)</h3>
+        <button id="group-close-btn" class="btn-ghost sm">Close</button>
+      </div>
+      <div id="group-setup" class="modal-section">
+        <p class="tiny muted" style="margin:0 0 10px">Create a shared group cart where friends add items live and split the bill automatically.</p>
+        <div class="field-grid">
+          <input id="group-restaurant-input" type="text" value="R001" placeholder="Restaurant ID (e.g. R001)" class="modal-input" />
+          <input id="group-title-input" type="text" placeholder="e.g. Friday Team Lunch" class="modal-input" />
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button id="group-create-btn" class="btn-primary sm">Create Group Link</button>
+          <input id="group-join-input" type="text" placeholder="Or paste grp_... code" class="modal-input" style="flex:1" />
+          <button id="group-join-btn" class="btn-secondary sm">Join</button>
+        </div>
+      </div>
+      <div id="group-active" class="modal-section hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+          <div>
+            <strong id="group-active-title"></strong>
+            <div id="group-active-meta" class="tiny muted"></div>
+          </div>
+          <button id="group-copy-link-btn" class="btn-secondary sm">Copy Share Link</button>
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">
+          <input id="group-member-input" type="text" placeholder="Your name" class="modal-input" style="width:120px" />
+          <input id="group-dish-input" type="text" placeholder="Dish ID (e.g. D0001)" class="modal-input" style="width:130px" />
+          <select id="group-diet-select" class="modal-input" style="width:110px">
+            <option value="nonveg">Any diet</option>
+            <option value="veg">Veg</option>
+            <option value="jain">Jain</option>
+            <option value="eggetarian">Egg</option>
+          </select>
+          <button id="group-add-btn" class="btn-primary sm">Add Dish</button>
+        </div>
+        <div id="group-items-list" class="group-items-list"></div>
+        <div id="group-split-box" class="group-split-box"></div>
+      </div>
+      <div id="group-error" class="auth-error hidden"></div>
+    </div>
+  </div>
+
+  <!-- Built-in MCP Playground Modal -->
+  <div id="mcp-modal" class="modal-backdrop hidden">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <h3>⚡ Live <code>/mcp</code> Playground (Streamable HTTP JSON-RPC)</h3>
+        <button id="mcp-close-btn" class="btn-ghost sm">Close</button>
+      </div>
+      <p class="tiny muted" style="margin:0 0 10px">Sends real JSON-RPC 2.0 requests directly to <code>POST /mcp</code> with your active <code>Authorization: Bearer</code> token.</p>
+      <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+        <button id="mcp-list-btn" class="btn-secondary sm">tools/list</button>
+        <select id="mcp-tool-select" class="modal-input" style="min-width:180px">
+          <option value="search_restaurants">search_restaurants</option>
+          <option value="get_menu">get_menu</option>
+          <option value="add_to_cart">add_to_cart</option>
+          <option value="view_cart">view_cart</option>
+          <option value="preview_order">preview_order</option>
+          <option value="place_order">place_order</option>
+          <option value="track_order">track_order</option>
+          <option value="cancel_order">cancel_order</option>
+        </select>
+        <button id="mcp-call-btn" class="btn-primary sm">Run tools/call</button>
+      </div>
+      <label class="tiny muted" style="display:block;font-weight:600;margin-bottom:4px">Arguments (JSON)</label>
+      <textarea id="mcp-args-input" class="modal-textarea" rows="4">{"city": "Bengaluru", "query": "R007"}</textarea>
+      <label class="tiny muted" style="display:block;font-weight:600;margin:10px 0 4px">Response (Raw JSON-RPC)</label>
+      <pre id="mcp-output" class="modal-output">Click "tools/list" or "Run tools/call" to inspect live /mcp responses.</pre>
+    </div>
+  </div>
+
   <script src="/app.js" type="module"></script>
+  <script src="/bonus.js" type="module"></script>
 </body>
 </html>
