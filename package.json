@@ -8,6 +8,7 @@
     "api:build": "npm --prefix apps/api run build",
     "api:test": "npm --prefix apps/api test",
     "db:push": "npm --prefix apps/api run db:push",
-    "db:seed": "npm --prefix apps/api run db:seed"
+    "db:seed": "npm --prefix apps/api run db:seed",
+    "eval": "npm --prefix apps/api run eval"
   }
 }

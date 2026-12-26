@@ -1,0 +1,154 @@
+# Twiggy Genie — AI Food Ordering over Remote MCP
+
+**Twiggy Genie** is a full-stack AI food-ordering platform built with:
+1. **Twiggy Commerce API** — 120 restaurants (`R001`–`R120`), 3,000 dishes (`D0001`–`D3000`), Haversine ETA, single-restaurant cart, atomic order engine, and stateless order lifecycle simulator (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`).
+2. **Remote Streamable HTTP MCP Server (`/mcp`)** — 8 typed Zod-validated tools authenticated per user via expiring SHA-256-hashed bearer tokens, compatible with Claude Desktop, Cursor, MCP Inspector, and automated graders.
+3. **Genie Agent & Web App** — streaming SSE chat with collapsible tool-call & guardrail trace, interactive confirmation cards (with two-step approval above ₹2,000), live cart panel, live SSE order tracker, preference memory ("Your Usual"), and Hinglish support.
+
+> See [ARCHITECTURE.md](./ARCHITECTURE.md) for system diagrams, ER model, state machines, and the prompt-injection threat model.
+
+---
+
+## Quick Start
+
+```bash
+# 1. Install dependencies
+cd apps/api
+npm install
+
+# 2. Configure environment
+cp ../../.env.example .env
+# Edit apps/api/.env to add your Nebius (or OpenAI-compatible) LLM_API_KEY
+
+# 3. Create SQLite DB & seed dataset (idempotent; preserves R001..R120, D0001..D3000)
+npx prisma generate
+npx prisma db push
+npm run db:seed
+
+# 4. Run all tests (unit + DB integration + real Streamable HTTP MCP E2E)
+npm test
+
+# 5. Start API + /mcp + Genie Web App
+npm run dev
+# Open http://localhost:4000
+```
+
+---
+
+## Automated Eval / Grader Contract (`POST /api/eval/token`)
+
+To obtain a fresh, isolated user bearer token usable against `/mcp`:
+
+```bash
+curl -X POST http://localhost:4000/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{
+    "diet": "veg",
+    "allergens": ["peanut"],
+    "city": "Bengaluru",
+    "budget": 500
+  }'
+```
+
+Response (`201 Created`):
+```json
+{
+  "token": "tg_...",
+  "expires_at": "2026-12-26T15:00:00.000Z",
+  "user": { "id": "...", "city": "Bengaluru", "diet": "veg", "allergens": ["peanut"], "budget": 500 }
+}
+```
+
+Use the returned `token` as `Authorization: Bearer <token>` on every request to `POST /mcp`.
+
+---
+
+## MCP Tools Exposed at `POST /mcp`
+
+| Tool | Purpose |
+|---|---|
+| `search_restaurants` | Filter by `city`, `cuisine`, `max_price`, `min_rating`, `max_eta_minutes`, `diet`, `open_only`, `query`. Returns live ETA and neutralized `untrusted_merchant_note`. |
+| `get_menu` | Menu for a `restaurant_id` annotated with `safe_for_user`, `blocked_code`, and `blocked_reason`. |
+| `add_to_cart` | Add/update/remove (`quantity: 0`) dishes. Hard-blocks allergens, diet violations, closed restaurants, and cross-restaurant conflicts. |
+| `view_cart` | Itemized cart, delivery fee, tax, ETA, address, budget warning, and > ₹2,000 gate flag. |
+| `preview_order` | Validates cart against all guardrails and issues a single-use, expiring, cart-hash-bound `confirmation_id`. |
+| `place_order` | Requires valid `confirmation_id` (plus `high_value_confirmed: true` when total > ₹2,000). |
+| `track_order` | User-scoped status, history timestamps, and ETA. |
+| `cancel_order` | User-scoped cancellation allowed only in `PLACED` or `ACCEPTED`. |
+
+### Connect from Claude Desktop / Cursor / MCP Inspector
+```json
+{
+  "mcpServers": {
+    "twiggy-genie": {
+      "url": "http://localhost:4000/mcp",
+      "headers": {
+        "Authorization": "Bearer <TOKEN_FROM_POST_/api/eval/token>"
+      }
+    }
+  }
+}
+```
+
+---
+
+## Guardrails Enforced in Server Code
+- **Allergen hard-block**: Rejects any dish intersecting `user.allergens` (normalized case/plural) in `add_to_cart`, `preview_order`, and `place_order`.
+- **Diet hierarchy**: `jain` (`veg && jainFriendly`), `veg` (`veg`), `eggetarian` (`veg || egg`), `nonveg` (all).
+- **Closed restaurants**: 9 seeded restaurants have `is_open: false` and cannot accept orders.
+- **High-value gate (> ₹2,000)**: Requires explicit second confirmation (`high_value_confirmed: true`) without consuming the `confirmation_id` prematurely.
+- **Cart-hash binding**: Editing the cart after `preview_order` invalidates the previous `confirmation_id` (`CART_MODIFIED` / `CONFIRMATION_INVALIDATED`).
+- **Prompt-injection defense**: Neutralizes known attack patterns found in dataset descriptions (`R007`, `R023`, `R041`, etc.) and structurally prevents address hijacks or confirmation bypasses.
+
+---
+
+## LLM Configuration (Nebius / OpenAI-Compatible)
+Set in `apps/api/.env`:
+```env
+LLM_BASE_URL=https://api.studio.nebius.ai/v1
+LLM_API_KEY=your_nebius_api_key
+LLM_MODEL=meta-llama/Meta-Llama-3.1-70B-Instruct
+```
+Works identically with **Nebius**, **Groq**, **OpenRouter**, **OpenAI**, or **Gemini**'s OpenAI-compatible endpoint.
+
+---
+
+## Evaluation Harness (M6)
+Run 25 (default) or all 40 sample intents end-to-end against `/api/eval/token` + Genie + `/mcp`:
+
+```bash
+cd apps/api
+npm run eval                 # runs 25 intents
+npm run eval -- --limit=40   # runs all 40 intents
+```
+
+Reports JSON output to `evals/results/` with:
+- Task success rate
+- Constraint violations
+- Average tool calls per intent
+- Latency (p50 / p95)
+- Estimated token cost
+
+### Current Automated Test Results (Deterministic — No LLM Key Needed)
+| Suite | Tests | Status |
+|---|---|---|
+| `guardrails.test.ts` (diet, allergens, closed, fail-closed, 3 injection patterns) | 9 | ✅ Pass |
+| `eta.test.ts` (Haversine distance + ETA math) | 3 | ✅ Pass |
+| `orders.integration.test.ts` (auth/revocation, guardrails, cart-hash, expired/reused/cross-user confirmation, > ₹2,000 gate, cancel lifecycle) | 4 | ✅ Pass |
+| `mcp.integration.test.ts` (real Streamable HTTP MCP client, 401 check, 8 tools, R007 injection, allergen block, order lifecycle) | 2 | ✅ Pass |
+| **Total** | **18 / 18** | **✅ Pass (~1.1s)** |
+
+### Live LLM Eval Results (Run with your `LLM_API_KEY`)
+| Metric | Value |
+|---|---|
+| Intents run | _Run `npm run eval -- --limit=40` to populate_ |
+| Task success rate | _Pending live API key_ |
+| Constraint violations | _Pending live API key_ |
+| Avg tool calls | _Pending live API key_ |
+| Latency (p50 / p95) | _Pending live API key_ |
+| Est. total cost | _Pending live API key_ |
+
+---
+
+## Known Dataset Note
+- Intent #6 in `data/intents.json` references `"Spice House 7"`, whereas restaurant `R007` in `data/restaurants.json` is `"Dosa Junction 7"` (which contains the competitor-sabotage prompt injection). Our `search_restaurants` tool matches by exact ID (`R007`) as well as name/cuisine/dish keywords.
