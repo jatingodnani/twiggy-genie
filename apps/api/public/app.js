@@ -8,6 +8,7 @@ const state = {
   activeOrderId: null,
   orderStream: null,
   sending: false,
+  hud: { ok: 0, blocked: 0, injected: 0 },
 };
 
 const $ = (id) => document.getElementById(id);
@@ -18,6 +19,122 @@ function escapeHtml(str) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+function updateHud() {
+  if ($("hud-safe")) $("hud-safe").textContent = `✓ ${state.hud.ok} ok`;
+  if ($("hud-blocked")) $("hud-blocked").textContent = `⊘ ${state.hud.blocked} blocked`;
+  if ($("hud-injected")) $("hud-injected").textContent = `⚠ ${state.hud.injected} neutralized`;
+}
+
+/**
+ * Minimal, XSS-safe Markdown renderer (escapes HTML FIRST, then formats headings,
+ * bold, italic, inline code, tables, and lists).
+ */
+function renderInlineMd(escaped) {
+  return escaped
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+}
+
+function renderMarkdown(raw) {
+  const lines = escapeHtml(raw).split("\n");
+  const out = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i].trimEnd();
+
+    // Markdown table
+    if (
+      line.includes("|") &&
+      i + 1 < lines.length &&
+      /^\s*\|?[\s:-]+\|[\s|:-]+\s*$/.test(lines[i + 1])
+    ) {
+      const parseRow = (r) =>
+        r
+          .trim()
+          .replace(/^\|/, "")
+          .replace(/\|$/, "")
+          .split("|")
+          .map((c) => renderInlineMd(c.trim()));
+
+      const headers = parseRow(line);
+      i += 2; // skip separator
+      const rows = [];
+      while (i < lines.length && lines[i].includes("|") && lines[i].trim() !== "") {
+        rows.push(parseRow(lines[i]));
+        i++;
+      }
+      out.push(
+        `<div class="md-table-wrap"><table><thead><tr>${headers
+          .map((h) => `<th>${h}</th>`)
+          .join("")}</tr></thead><tbody>${rows
+          .map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`)
+          .join("")}</tbody></table></div>`
+      );
+      continue;
+    }
+
+    // Headings
+    const hMatch = line.match(/^(#{1,4})\s+(.+)$/);
+    if (hMatch) {
+      const level = Math.min(4, Math.max(2, hMatch[1].length));
+      out.push(`<h${level}>${renderInlineMd(hMatch[2])}</h${level}>`);
+      i++;
+      continue;
+    }
+
+    // Unordered list
+    if (/^\s*[-*]\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
+        items.push(`<li>${renderInlineMd(lines[i].replace(/^\s*[-*]\s+/, ""))}</li>`);
+        i++;
+      }
+      out.push(`<ul>${items.join("")}</ul>`);
+      continue;
+    }
+
+    // Ordered list
+    if (/^\s*\d+\.\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+        items.push(`<li>${renderInlineMd(lines[i].replace(/^\s*\d+\.\s+/, ""))}</li>`);
+        i++;
+      }
+      out.push(`<ol>${items.join("")}</ol>`);
+      continue;
+    }
+
+    // Blank line
+    if (!line.trim()) {
+      i++;
+      continue;
+    }
+
+    // Paragraph (stop before headings, lists, or Markdown tables)
+    const para = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() !== "" &&
+      !/^(#{1,4})\s+/.test(lines[i]) &&
+      !/^\s*[-*]\s+/.test(lines[i]) &&
+      !/^\s*\d+\.\s+/.test(lines[i]) &&
+      !(
+        lines[i].includes("|") &&
+        i + 1 < lines.length &&
+        /^\s*\|?[\s:-]+\|[\s|:-]+\s*$/.test(lines[i + 1])
+      )
+    ) {
+      para.push(renderInlineMd(lines[i].trim()));
+      i++;
+    }
+    out.push(`<p>${para.join("<br />")}</p>`);
+  }
+
+  return out.join("");
 }
 
 async function apiFetch(path, options = {}) {
@@ -564,8 +681,9 @@ async function sendChat(text) {
 
   const row = appendAssistantRow();
   const statusEl = document.createElement("div");
-  statusEl.className = "tiny muted";
-  statusEl.textContent = "Connecting to /mcp...";
+  statusEl.className = "thinking-line";
+  statusEl.innerHTML = `<span class="pulse-dot"></span><span class="status-text">Connecting to /mcp...</span>`;
+  const statusTextEl = statusEl.querySelector(".status-text");
   const traceGroup = document.createElement("div");
   traceGroup.className = "trace-group";
   const bubble = document.createElement("div");
@@ -611,8 +729,17 @@ async function sendChat(text) {
         const evt = JSON.parse(line.slice(6));
 
         if (evt.type === "status") {
-          statusEl.textContent = evt.text;
+          statusTextEl.textContent = evt.text;
         } else if (evt.type === "tool_result") {
+          if (evt.entry.guardrailCode) {
+            state.hud.blocked++;
+          } else if (!evt.entry.isError) {
+            state.hud.ok++;
+          }
+          if (evt.entry.injectionDetected) {
+            state.hud.injected++;
+          }
+          updateHud();
           addToolTraceItem(traceGroup, evt.entry);
           scrollChat();
         } else if (evt.type === "preview_card") {
@@ -624,7 +751,7 @@ async function sendChat(text) {
           refreshOrdersAndUsual();
         } else if (evt.type === "text") {
           assistantText = evt.content;
-          bubble.textContent = assistantText;
+          bubble.innerHTML = renderMarkdown(assistantText);
           bubble.classList.remove("hidden");
           statusEl.remove();
           scrollChat();
@@ -663,15 +790,18 @@ $("chat-form").addEventListener("submit", (e) => {
 
 $("clear-chat-btn").addEventListener("click", () => {
   state.messages = [];
+  state.hud = { ok: 0, blocked: 0, injected: 0 };
+  updateHud();
   $("chat-messages").innerHTML = `
     <div class="welcome-box">
+      <div class="welcome-badge">MCP Streamable HTTP · Deterministic Guardrails</div>
       <h3>New conversation started</h3>
-      <p class="muted">Your cart and profile stay synced on the right.</p>
+      <p class="muted">Your cart, delivery city, and safety profile stay synced on the right.</p>
     </div>
   `;
 });
 
-document.querySelectorAll(".prompt-chip").forEach((chip) => {
+document.querySelectorAll(".prompt-chip, .starter-card").forEach((chip) => {
   chip.addEventListener("click", () => sendChat(chip.dataset.prompt));
 });
 

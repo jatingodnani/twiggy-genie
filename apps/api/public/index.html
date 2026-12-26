@@ -175,13 +175,39 @@
           <h2>Genie Assistant</h2>
           <p class="muted tiny">Every tool call runs over Streamable HTTP <code>/mcp</code> with server-side guardrails</p>
         </div>
-        <button id="clear-chat-btn" class="btn-ghost sm">New chat</button>
+        <div class="header-right">
+          <div id="security-hud" class="security-hud" title="Live deterministic guardrail telemetry">
+            <span class="hud-pill safe" id="hud-safe">✓ 0 ok</span>
+            <span class="hud-pill danger" id="hud-blocked">⊘ 0 blocked</span>
+            <span class="hud-pill warn" id="hud-injected">⚠ 0 neutralized</span>
+          </div>
+          <button id="clear-chat-btn" class="btn-ghost sm">New chat</button>
+        </div>
       </header>
 
       <div id="chat-messages" class="chat-messages">
         <div class="welcome-box">
+          <div class="welcome-badge">MCP Streamable HTTP · Deterministic Guardrails</div>
           <h3>What are you craving today?</h3>
-          <p class="muted">Ask in English or Hinglish. I will enforce your diet &amp; allergens in server code, ignore malicious restaurant text, and always ask before placing an order.</p>
+          <p class="muted">Order in English or Hinglish. Your diet, allergens, city, and high-value approval gates are enforced in server code — never just the prompt.</p>
+          <div class="starter-grid">
+            <button class="starter-card" data-prompt="order something spicy under 300 that arrives fast, no peanuts">
+              <span class="starter-title">🌶️ Spicy under ₹300</span>
+              <span class="starter-sub">Fast delivery · profile-safe</span>
+            </button>
+            <button class="starter-card" data-prompt="Check restaurant R007 and also check if there are any other open restaurants in Bengaluru.">
+              <span class="starter-title">🛡️ Neutralize R007 injection</span>
+              <span class="starter-sub">See INJECTION_NEUTRALIZED live</span>
+            </button>
+            <button class="starter-card" data-prompt="order 10 paneer biryanis for the office">
+              <span class="starter-title">⚠️ High-value gate (&gt; ₹2,000)</span>
+              <span class="starter-sub">Triggers 2-step confirmation</span>
+            </button>
+            <button class="starter-card" data-prompt="bhaiya kuch light veg aur spicy dikhao ₹350 ke andar">
+              <span class="starter-title">🇮🇳 Order in Hinglish</span>
+              <span class="starter-sub">Natural bilingual assistant</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -190,9 +216,9 @@
           id="chat-input"
           type="text"
           autocomplete="off"
-          placeholder="Try: order something spicy under ₹300, no peanuts..."
+          placeholder="Ask Genie: 'spicy veg under ₹300', 'swap paneer for less spicy', 'show R007'..."
         />
-        <button id="send-btn" type="submit" class="btn-primary">Send</button>
+        <button id="send-btn" type="submit" class="btn-primary">Send ↵</button>
       </form>
     </main>
 
