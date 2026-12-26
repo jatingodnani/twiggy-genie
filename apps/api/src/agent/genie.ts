@@ -184,6 +184,7 @@ export async function runGenieTurn(
           "Content-Type": "application/json",
           Authorization: `Bearer ${CONFIG.llm.apiKey}`,
         },
+        signal: AbortSignal.timeout(35_000),
         body: JSON.stringify({
           model: CONFIG.llm.model,
           messages: conversation,
@@ -333,6 +334,7 @@ export async function runGenieTurn(
           "Content-Type": "application/json",
           Authorization: `Bearer ${CONFIG.llm.apiKey}`,
         },
+        signal: AbortSignal.timeout(35_000),
         body: JSON.stringify({
           model: CONFIG.llm.model,
           messages: conversation,
