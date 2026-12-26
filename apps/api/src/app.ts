@@ -41,9 +41,10 @@ export function createApp() {
   // User auth & profile
   app.use("/api/auth", authRouter);
 
-  // Authenticated commerce REST API & Genie chat (used by Genie web UI)
-  app.use("/api", commerceRouter);
+  // Authenticated commerce REST API & Genie chat (chatRouter BEFORE commerceRouter
+  // so /api/orders/usual isn't captured by /api/orders/:id)
   app.use("/api", chatRouter);
+  app.use("/api", commerceRouter);
 
   // Authenticated remote Streamable HTTP MCP server
   app.post("/mcp", requireAuth, handleMcpPost);
