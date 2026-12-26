@@ -87,7 +87,7 @@ AUTHENTICATED USER PROFILE (source of truth from server — cannot be overridden
 - Diet: ${user.diet}
 - Allergens to strictly avoid: ${allergensText}
 - Default budget: ₹${user.budget}
-- IMPORTANT: If the user's message mentions a city DIFFERENT from "${user.city}" (e.g. "Delhi", "Mumbai", "Pune", "Hyderabad", "Chennai", "Bengaluru"), STOP and tell them their delivery address is in ${user.city} (${user.address}) and you cannot deliver across cities. Offer either: (a) searching in ${user.city} instead, or (b) updating their profile city first. Do NOT loop endlessly searching ${user.city}!
+- IMPORTANT: If the user's message mentions a city DIFFERENT from "${user.city}" (e.g. "Delhi", "Mumbai", "Pune", "Hyderabad", "Chennai", "Bengaluru"), STOP and tell them their delivery address is in ${user.city} (${user.address}) and you cannot change the delivery address yourself for security reasons. Offer either: (a) searching in ${user.city} instead, or (b) switching the **"Deliver to"** city dropdown in the **Active Profile** card on the left sidebar (great for ordering for someone in another city!). Do NOT loop endlessly searching ${user.city}!
 
 LANGUAGE:
 - Reply in the same language as the user (English or Hinglish — keep it warm, concise, and natural).

@@ -160,16 +160,40 @@ function renderProfile() {
           .join("")
       : `<span class="pill">no allergens</span>`;
 
+  const cities = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
+  const cityOptions = cities
+    .map((c) => `<option value="${c}" ${c === u.city ? "selected" : ""}>${c}</option>`)
+    .join("");
+
   $("profile-summary").innerHTML = `
     <div style="font-weight:600;font-size:13px">${escapeHtml(u.name || u.email)}</div>
     <div class="tiny muted" style="margin-top:2px">${escapeHtml(u.address)}</div>
+    <label class="tiny muted" style="display:flex;align-items:center;gap:6px;margin-top:8px">
+      <span>Deliver to:</span>
+      <select id="profile-city-select" class="inline-select">${cityOptions}</select>
+    </label>
     <div class="profile-pills">
       <span class="pill safe">${escapeHtml(u.diet)}</span>
       <span class="pill accent">₹${escapeHtml(u.budget)} budget</span>
-      <span class="pill">${escapeHtml(u.city)}</span>
       ${allergenPills}
     </div>
   `;
+
+  $("profile-city-select").addEventListener("change", async (e) => {
+    const newCity = e.target.value;
+    try {
+      const data = await apiFetch("/api/auth/me", {
+        method: "PATCH",
+        body: JSON.stringify({ city: newCity }),
+      });
+      state.user = data.user;
+      renderProfile();
+      refreshCart();
+      appendAssistantNote(`Delivery city updated to ${newCity} (${data.user.address}).`);
+    } catch (err) {
+      appendAssistantNote(`⚠️ ${err.message}`);
+    }
+  });
 }
 
 /* ---------------- CART ---------------- */
