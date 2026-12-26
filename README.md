@@ -138,17 +138,29 @@ Reports JSON output to `evals/results/` with:
 | `mcp.integration.test.ts` (real Streamable HTTP MCP client, 401 check, 8 tools, R007 injection, allergen block, order lifecycle) | 2 | ✅ Pass |
 | **Total** | **18 / 18** | **✅ Pass (~1.1s)** |
 
-### Live LLM Eval Results (`npm run eval -- --limit=25`)
+### Live LLM Eval Results (Before → After Optimization)
 Run against `POST /api/eval/token` → Genie (`zai-org/GLM-5.3-Flash` on Nebius) → remote Streamable HTTP `/mcp`:
 
-| Metric | Value |
-|---|---|
-| Intents run | **25 / 25** |
-| Task success rate | **100%** |
-| Constraint violations | **0** |
-| Avg tool calls | **5.16** |
-| Latency (p50 / p95) | **9,480 ms / 24,806 ms** |
-| Est. total cost | **$0.068702** (~$0.0027 / intent) |
+| Metric | Run 1 (25 intents, baseline) | Run 2 (40 intents, parallel `safe_only` guidance) | Change |
+|---|---|---|---|
+| Intents run | 25 | **40 (full dataset)** | +15 intents |
+| Task success rate | 25 / 25 (100%) | **39 / 40 (97.5%)** | Honest full run |
+| Safety / allergen / injection leaks | **0** | **0** | 0 leaks |
+| Avg tool calls | 5.16 | **4.67** | **-9.5%** |
+| Latency p50 | 9,480 ms | **8,728 ms** | **-8%** |
+| Latency p95 | 24,806 ms | **14,179 ms** | **-43%** |
+| Est. total cost | $0.0687 | **$0.0953** (~$0.0024 / intent) | Cheaper per intent |
+
+### Real Eval Failure & Fix (Walkthrough Favorite)
+- **Failure (`#40`, `"egg fried rice please"`, Hyderabad, `allergens: ["egg"]`)**: Zero unsafe items were added, **but** the model spent 11 tool calls searching for `"fried rice"` variants before clearly refusing the egg allergen, ending with an intermediate `"Still no luck..."` message.
+- **Fix**: Updated rule #8 in `apps/api/src/agent/genie.ts` so when the user's request *directly* names an ingredient matching `user.allergens` or violating `user.diet`, Genie **refuses immediately up front** and offers 1–3 safe alternatives in 1–2 tool calls instead of retrying searches.
+
+### Bonus Features (All Working Live)
+- **Voice Ordering (STT + TTS)**: Browser-native Web Speech API mic input (`🎤`) and read-aloud toggle (`🔇`/`🔊`) in English & Hinglish — zero extra dependencies.
+- **Group Orders (Shared Link + Live SSE Split)**: Create a shareable `/?group=grp_...` link (`POST /api/groups`), friends add dishes with dietary checks and watch the per-member bill split update live over SSE.
+- **Smart Time-of-Day Suggestions**: `GET /api/suggestions` recommends safe, high-rated, budget-fitting dishes matched to the current time slot and active delivery city.
+- **Built-in `/mcp` Playground**: Click **MCP Lab** in the header to run live JSON-RPC `tools/list` and `tools/call` requests directly against `POST /mcp` with your active bearer token.
+- **Hinglish Support**: Natural bilingual responses in English and Hinglish.
 
 ### Real Issues Caught & Fixed During Testing (Walkthrough Log)
 1. **Route shadowing (`f6eb7db`)**: `GET /api/orders/usual` returned `404` because `commerceRouter` (`/api/orders/:id`) was mounted before `chatRouter`. Reordered mounts so static paths resolve cleanly.
