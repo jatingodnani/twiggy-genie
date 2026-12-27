@@ -191,3 +191,87 @@ export async function removeGroupOrderItem(groupId: string, itemId: string) {
   groupEvents.emit(`group:${groupId}`, updated);
   return updated;
 }
+
+/**
+ * Returns ONLY the dishes belonging to this group's locked restaurant
+ * so friends can pick from a clean dropdown instead of guessing dish IDs.
+ */
+export async function getGroupMenu(groupId: string) {
+  const group = await prisma.groupOrder.findUnique({
+    where: { id: groupId.trim() },
+  });
+  if (!group) {
+    throw new DomainError("NOT_FOUND", `Group order '${groupId}' not found.`, 404);
+  }
+
+  const dishes = await prisma.dish.findMany({
+    where: { restaurantId: group.restaurantId },
+    orderBy: [{ vegType: "asc" }, { name: "asc" }],
+  });
+
+  return {
+    restaurant_id: group.restaurantId,
+    dishes: dishes.map((d) => ({
+      id: d.id,
+      name: d.name,
+      price: d.price,
+      veg_type: d.vegType,
+      jain_friendly: d.jainFriendly,
+      spice_level: d.spiceLevel,
+      allergens: parseAllergensJson(d.allergens),
+    })),
+  };
+}
+
+/**
+ * Loads all group items into the host's personal cart and marks the group LOCKED
+ * so the host can review & confirm through the normal preview_order -> place_order gate.
+ */
+export async function checkoutGroupToHostCart(
+  user: AuthenticatedUser,
+  groupId: string
+) {
+  const group = await prisma.groupOrder.findUnique({
+    where: { id: groupId.trim() },
+    include: { items: true },
+  });
+  if (!group) {
+    throw new DomainError("NOT_FOUND", `Group order '${groupId}' not found.`, 404);
+  }
+  if (group.hostUserId !== user.id) {
+    throw new DomainError(
+      "FORBIDDEN",
+      "Only the group host can checkout this group order.",
+      403
+    );
+  }
+  if (group.items.length === 0) {
+    throw new DomainError("EMPTY_CART", "Add at least one item before checkout.", 400);
+  }
+
+  // Merge duplicate dishIds across friends
+  const merged = new Map<string, number>();
+  for (const item of group.items) {
+    merged.set(item.dishId, (merged.get(item.dishId) ?? 0) + item.quantity);
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.cart.deleteMany({ where: { userId: user.id } });
+    const cart = await tx.cart.create({
+      data: { userId: user.id, restaurantId: group.restaurantId },
+    });
+    for (const [dishId, quantity] of merged.entries()) {
+      await tx.cartItem.create({
+        data: { cartId: cart.id, dishId, quantity },
+      });
+    }
+    await tx.groupOrder.update({
+      where: { id: group.id },
+      data: { status: "LOCKED" },
+    });
+  });
+
+  const updated = await formatGroup(group.id);
+  groupEvents.emit(`group:${group.id}`, updated);
+  return updated;
+}

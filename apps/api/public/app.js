@@ -823,6 +823,7 @@ $("theme-toggle-btn")?.addEventListener("click", () => {
 });
 
 /* ---------------- BOOT ---------------- */
+window.addEventListener("twiggy:refresh-cart", () => refreshCart());
 
 (async function boot() {
   if (!state.token) return;

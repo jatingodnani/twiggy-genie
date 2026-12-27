@@ -222,7 +222,8 @@ $("group-add-btn")?.addEventListener("click", async () => {
   clearGroupError();
   if (!activeGroupId) return;
   const memberName = $("group-member-input").value.trim() || "Friend";
-  const dishId = $("group-dish-input").value.trim() || "D0001";
+  const dishId = $("group-dish-select")?.value;
+  if (!dishId) return showGroupError("Please pick a dish from the menu dropdown.");
   const diet = $("group-diet-select").value;
   try {
     const res = await fetch(`/api/groups/${encodeURIComponent(activeGroupId)}/items`, {
@@ -243,11 +244,60 @@ $("group-add-btn")?.addEventListener("click", async () => {
   }
 });
 
+$("group-checkout-btn")?.addEventListener("click", async () => {
+  clearGroupError();
+  if (!activeGroupId) return;
+  const token = getToken();
+  if (!token) return showGroupError("Only the logged-in host can checkout the group order.");
+  try {
+    const res = await fetch(`/api/groups/${encodeURIComponent(activeGroupId)}/checkout`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await res.json();
+    if (!res.ok) return showGroupError(data.error || "Could not checkout group order.");
+    $("group-modal").classList.add("hidden");
+    // Refresh live cart panel and trigger preview flow
+    $("preview-btn")?.click();
+    window.dispatchEvent(new Event("twiggy:refresh-cart"));
+  } catch (err) {
+    showGroupError(err.message);
+  }
+});
+
+let loadedMenuForGroup = null;
+async function loadGroupMenu(groupId) {
+  if (loadedMenuForGroup === groupId) return;
+  const sel = $("group-dish-select");
+  if (!sel) return;
+  try {
+    const res = await fetch(`/api/groups/${encodeURIComponent(groupId)}/menu`);
+    const data = await res.json();
+    if (!res.ok || !Array.isArray(data.dishes)) return;
+    loadedMenuForGroup = groupId;
+    sel.innerHTML = data.dishes
+      .map(
+        (d) =>
+          `<option value="${escapeHtml(d.id)}">${escapeHtml(d.name)} — ₹${d.price} (${escapeHtml(d.veg_type)}${d.jain_friendly ? ", Jain" : ""})</option>`
+      )
+      .join("");
+  } catch {}
+}
+
 function renderGroup(group) {
   activeGroupId = group.id;
+  loadGroupMenu(group.id);
   $("group-active").classList.remove("hidden");
   $("group-active-title").textContent = group.title;
-  $("group-active-meta").textContent = `Code: ${group.id} · ${group.restaurant.name} (${group.restaurant.id}) · ${group.city}`;
+  $("group-active-meta").textContent = `Code: ${group.id} · ${group.restaurant.name} (${group.restaurant.id}) · ${group.city} · ${group.status}`;
+  const checkoutBtn = $("group-checkout-btn");
+  if (checkoutBtn) {
+    checkoutBtn.disabled = group.items.length === 0 || group.status !== "OPEN";
+    checkoutBtn.textContent =
+      group.status === "LOCKED"
+        ? "Group Locked ✓"
+        : "Checkout Group to My Cart →";
+  }
 
   if (group.items.length === 0) {
     $("group-items-list").innerHTML = `<p class="tiny muted" style="margin:4px 0">No items yet. Share the link or add a dish above!</p>`;

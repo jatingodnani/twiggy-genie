@@ -341,10 +341,15 @@
           </div>
           <button id="group-copy-link-btn" class="btn-secondary sm">Copy Share Link</button>
         </div>
+        <div class="tiny" style="background:var(--accent-soft);color:var(--accent);padding:6px 10px;border-radius:8px;margin-bottom:10px;font-weight:600">
+          All friends order from this same restaurant — pick from the menu below:
+        </div>
         <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">
           <input id="group-member-input" type="text" placeholder="Your name" class="modal-input" style="width:120px" />
-          <input id="group-dish-input" type="text" placeholder="Dish ID (e.g. D0001)" class="modal-input" style="width:130px" />
-          <select id="group-diet-select" class="modal-input" style="width:110px">
+          <select id="group-dish-select" class="modal-input" style="flex:1;min-width:190px">
+            <option value="">Loading restaurant menu...</option>
+          </select>
+          <select id="group-diet-select" class="modal-input" style="width:98px">
             <option value="nonveg">Any diet</option>
             <option value="veg">Veg</option>
             <option value="jain">Jain</option>
@@ -354,6 +359,9 @@
         </div>
         <div id="group-items-list" class="group-items-list"></div>
         <div id="group-split-box" class="group-split-box"></div>
+        <div style="display:flex;justify-content:flex-end;margin-top:10px">
+          <button id="group-checkout-btn" class="btn-primary sm">Checkout Group to My Cart →</button>
+        </div>
       </div>
       <div id="group-error" class="auth-error hidden"></div>
     </div>

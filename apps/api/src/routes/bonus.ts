@@ -2,7 +2,9 @@ import { Router } from "express";
 import { z } from "zod";
 import {
   addGroupOrderItem,
+  checkoutGroupToHostCart,
   createGroupOrder,
+  getGroupMenu,
   getGroupOrder,
   groupEvents,
   removeGroupOrderItem,
@@ -155,6 +157,32 @@ bonusRouter.post("/groups", requireAuth, async (req, res, next) => {
 bonusRouter.get("/groups/:id", async (req, res, next) => {
   try {
     const group = await getGroupOrder(String(req.params.id));
+    res.json({ ok: true, group });
+  } catch (err) {
+    if (err instanceof DomainError) {
+      res.status(err.httpStatus).json(err.toJSON());
+      return;
+    }
+    next(err);
+  }
+});
+
+bonusRouter.get("/groups/:id/menu", async (req, res, next) => {
+  try {
+    const menu = await getGroupMenu(String(req.params.id));
+    res.json({ ok: true, ...menu });
+  } catch (err) {
+    if (err instanceof DomainError) {
+      res.status(err.httpStatus).json(err.toJSON());
+      return;
+    }
+    next(err);
+  }
+});
+
+bonusRouter.post("/groups/:id/checkout", requireAuth, async (req, res, next) => {
+  try {
+    const group = await checkoutGroupToHostCart(req.user!, String(req.params.id));
     res.json({ ok: true, group });
   } catch (err) {
     if (err instanceof DomainError) {
