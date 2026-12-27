@@ -1,0 +1,10 @@
+node_modules
+**/node_modules
+apps/api/dist
+apps/api/prisma/*.db
+apps/api/prisma/*.db-journal
+.env
+**/.env
+.git
+evals/results
+.DS_Store

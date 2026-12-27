@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: twiggy-genie
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    plan: free
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CORS_ORIGIN
+        value: "*"
+      - key: DATABASE_URL
+        value: "file:./dev.db"
+      - key: LLM_BASE_URL
+        value: "https://api.tokenfactory.us-north1.nebius.com/v1/"
+      - key: LLM_MODEL
+        value: "zai-org/GLM-5.3-Flash"
+      - key: LLM_API_KEY
+        sync: false
