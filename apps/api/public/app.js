@@ -805,6 +805,23 @@ document.querySelectorAll(".prompt-chip, .starter-card").forEach((chip) => {
   chip.addEventListener("click", () => sendChat(chip.dataset.prompt));
 });
 
+/* ---------------- THEME ---------------- */
+const THEME_KEY = "twiggy_genie_theme";
+const savedTheme = localStorage.getItem(THEME_KEY);
+if (savedTheme === "dark") {
+  document.documentElement.setAttribute("data-theme", "dark");
+}
+$("theme-toggle-btn")?.addEventListener("click", () => {
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  if (isDark) {
+    document.documentElement.removeAttribute("data-theme");
+    localStorage.setItem(THEME_KEY, "light");
+  } else {
+    document.documentElement.setAttribute("data-theme", "dark");
+    localStorage.setItem(THEME_KEY, "dark");
+  }
+});
+
 /* ---------------- BOOT ---------------- */
 
 (async function boot() {

@@ -12,20 +12,69 @@
 <body>
   <!-- Auth Overlay -->
   <div id="auth-screen" class="auth-screen">
-    <div class="auth-card">
-      <div class="brand-row">
-        <div class="brand-mark">T</div>
-        <div>
-          <h1>Twiggy Genie</h1>
-          <p class="muted">AI food ordering over remote MCP with deterministic guardrails</p>
+    <div class="auth-split">
+      <!-- Editorial Hero Side -->
+      <section class="hero-panel">
+        <div class="brand-row">
+          <div class="brand-mark lg">T</div>
+          <div>
+            <div class="hero-eyebrow">REMOTE MCP · STREAMABLE HTTP</div>
+            <h1>Twiggy Genie</h1>
+          </div>
         </div>
-      </div>
+        <h2 class="hero-title">Order food from any AI assistant — <span>safely, every time.</span></h2>
+        <p class="hero-copy">
+          A multi-tenant commerce engine, remote <code>/mcp</code> server, and streaming Genie web agent
+          backed by deterministic server-side guardrails.
+        </p>
 
-      <div class="auth-tabs">
-        <button class="tab-btn active" data-tab="demo">Instant Demo</button>
-        <button class="tab-btn" data-tab="login">Log in</button>
-        <button class="tab-btn" data-tab="signup">Sign up</button>
-      </div>
+        <div class="hero-stats">
+          <div class="stat-box">
+            <div class="stat-num">120</div>
+            <div class="stat-label">Restaurants</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num">3,000</div>
+            <div class="stat-label">Seeded dishes</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num">39/40</div>
+            <div class="stat-label">Live eval success</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num accent">0</div>
+            <div class="stat-label">Safety leaks</div>
+          </div>
+        </div>
+
+        <div class="hero-features">
+          <div class="hero-feat">
+            <span class="feat-icon safe">✓</span>
+            <div><strong>Deterministic guardrails in code</strong> — Allergens, diet hierarchy, closed restaurants &amp; cross-city orders are hard-blocked on the server.</div>
+          </div>
+          <div class="hero-feat">
+            <span class="feat-icon warn">⛨</span>
+            <div><strong>Cart-hash confirmation lock</strong> — Single-use, 5-min TTL <code>confirmation_id</code> with a two-step gate above ₹2,000.</div>
+          </div>
+          <div class="hero-feat">
+            <span class="feat-icon accent">⚡</span>
+            <div><strong>Prompt-injection immunity</strong> — Strips rogue instructions from <code>R007</code>, <code>R023</code>, <code>R041</code> and isolates delivery address from the LLM.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Auth Card Side -->
+      <div class="auth-card">
+        <div class="auth-card-head">
+          <h3>Start Ordering</h3>
+          <p class="muted tiny">Launch an isolated demo profile in one click or sign in.</p>
+        </div>
+
+        <div class="auth-tabs">
+          <button class="tab-btn active" data-tab="demo">Instant Demo</button>
+          <button class="tab-btn" data-tab="login">Log in</button>
+          <button class="tab-btn" data-tab="signup">Sign up</button>
+        </div>
 
       <form id="demo-form" class="auth-form">
         <div class="field-grid">
@@ -117,6 +166,7 @@
       </form>
 
       <div id="auth-error" class="auth-error hidden"></div>
+      </div>
     </div>
   </div>
 
@@ -179,19 +229,22 @@
     <!-- Center Chat -->
     <main class="chat-pane">
       <header class="chat-header">
-        <div>
-          <h2>Genie Assistant</h2>
-          <p class="muted tiny">Every tool call runs over Streamable HTTP <code>/mcp</code> with server-side guardrails</p>
-        </div>
-        <div class="header-right">
-          <div id="security-hud" class="security-hud" title="Live deterministic guardrail telemetry">
-            <span class="hud-pill safe" id="hud-safe">✓ 0 ok</span>
-            <span class="hud-pill danger" id="hud-blocked">⊘ 0 blocked</span>
-            <span class="hud-pill warn" id="hud-injected">⚠ 0 neutralized</span>
+        <div class="header-top">
+          <div>
+            <h2>Genie Assistant</h2>
+            <p class="muted tiny">Streamable HTTP <code>/mcp</code> · Server-side guardrails</p>
           </div>
-          <button id="group-open-btn" class="btn-ghost sm" title="Create or join a shared Group Order">Group</button>
-          <button id="mcp-open-btn" class="btn-ghost sm" title="Inspect raw /mcp JSON-RPC live">MCP Lab</button>
-          <button id="clear-chat-btn" class="btn-ghost sm">New chat</button>
+          <div class="header-actions">
+            <button id="group-open-btn" class="btn-ghost sm" title="Create or join a shared Group Order">Group</button>
+            <button id="mcp-open-btn" class="btn-ghost sm" title="Inspect raw /mcp JSON-RPC live">MCP Lab</button>
+            <button id="theme-toggle-btn" class="btn-ghost sm icon-sm" title="Toggle dark/light theme">◐</button>
+            <button id="clear-chat-btn" class="btn-ghost sm">New chat</button>
+          </div>
+        </div>
+        <div id="security-hud" class="security-hud" title="Live deterministic guardrail telemetry">
+          <span class="hud-pill safe" id="hud-safe">✓ 0 ok</span>
+          <span class="hud-pill danger" id="hud-blocked">⊘ 0 blocked</span>
+          <span class="hud-pill warn" id="hud-injected">⚠ 0 neutralized</span>
         </div>
       </header>
 
