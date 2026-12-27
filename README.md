@@ -1,5 +1,9 @@
 # Twiggy Genie — AI Food Ordering over Remote MCP
 
+> **Live Demo & Web App:** https://twiggy-genie-396290034906.asia-south1.run.app  
+> **Remote MCP Endpoint (Streamable HTTP):** `https://twiggy-genie-396290034906.asia-south1.run.app/mcp`  
+> **Eval Token Endpoint:** `POST https://twiggy-genie-396290034906.asia-south1.run.app/api/eval/token`
+
 **Twiggy Genie** is a full-stack AI food-ordering platform built with:
 1. **Twiggy Commerce API** — 120 restaurants (`R001`–`R120`), 3,000 dishes (`D0001`–`D3000`), Haversine ETA, single-restaurant cart, atomic order engine, and stateless order lifecycle simulator (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`).
 2. **Remote Streamable HTTP MCP Server (`/mcp`)** — 8 typed Zod-validated tools authenticated per user via expiring SHA-256-hashed bearer tokens, compatible with Claude Desktop, Cursor, MCP Inspector, and automated graders.
@@ -81,7 +85,7 @@ Use the returned `token` as `Authorization: Bearer <token>` on every request to 
 {
   "mcpServers": {
     "twiggy-genie": {
-      "url": "http://localhost:4000/mcp",
+      "url": "https://twiggy-genie-396290034906.asia-south1.run.app/mcp",
       "headers": {
         "Authorization": "Bearer <TOKEN_FROM_POST_/api/eval/token>"
       }
